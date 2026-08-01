@@ -20,16 +20,21 @@
       --bg: #f5f5f7;
       --card: #ffffff;
       --accent: #0071e3;
+      --accent-soft: #e8f4fd;
       --text: #1d1d1f;
       --muted: #6e6e73;
-      --border: #e0e0e5;
+      --border: #e5e5ea;
       --tag-bg: #e8f4fd;
       --tag-color: #0071e3;
+      --shadow: 0 4px 22px rgba(0,0,0,0.055);
+      --shadow-sm: 0 2px 10px rgba(0,0,0,0.05);
     }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
       background: var(--bg);
+      background-image: radial-gradient(circle at 50% -10%, rgba(0,113,227,0.08), transparent 55%);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
       /* safe area pour l'encoche iPhone */
@@ -40,61 +45,64 @@
 
     body.inverse-mode {
       --accent: #af52de;
+      --accent-soft: #f5e8fd;
       --tag-bg: #f5e8fd;
       --tag-color: #af52de;
+      background-image: radial-gradient(circle at 50% -10%, rgba(175,82,222,0.08), transparent 55%);
     }
 
     header {
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
     header h1 {
-      font-size: 1.6rem;
+      font-size: 1.55rem;
       font-weight: 700;
       letter-spacing: -0.5px;
+      transition: color 0.2s;
     }
     header p {
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       margin-top: 6px;
     }
-    .flag { font-size: 1.4rem; }
+    .flag { font-size: 1.35rem; }
 
     /* ── TOGGLE MODE ── */
     .mode-toggle {
       display: flex;
       background: var(--card);
-      border-radius: 14px;
-      padding: 4px;
+      border-radius: 16px;
+      padding: 5px;
       margin-bottom: 20px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      box-shadow: var(--shadow-sm);
       gap: 4px;
     }
     .mode-btn {
       flex: 1;
-      padding: 11px 8px;
+      padding: 12px 8px;
       border: none;
-      border-radius: 10px;
+      border-radius: 12px;
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
       background: transparent;
       color: var(--muted);
-      transition: all 0.2s;
+      transition: background 0.25s, color 0.25s, box-shadow 0.25s;
       line-height: 1.3;
     }
     .mode-btn.active {
       background: var(--accent);
       color: white;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
     }
 
     .card {
       background: var(--card);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 22px 20px;
       margin-bottom: 16px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      box-shadow: var(--shadow);
     }
 
     label {
@@ -121,41 +129,86 @@
     input:focus { outline: none; border-color: var(--accent); }
 
     .price-input-wrap { position: relative; }
+    .price-input-wrap input {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+      padding-top: 18px;
+      padding-bottom: 18px;
+    }
     .price-input-wrap .currency-sym {
       position: absolute;
       left: 16px;
       top: 50%;
       transform: translateY(-50%);
-      font-size: 1rem;
+      font-size: 1.3rem;
       color: var(--muted);
       font-weight: 600;
       pointer-events: none;
     }
-    .price-input-wrap input { padding-left: 38px; }
+    .price-input-wrap input { padding-left: 42px; }
 
-    .category-badge {
+    /* ── SÉLECTEUR DE CATÉGORIE (discret, ouvre la modale) ── */
+    .cat-picker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+    .cat-current {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 0.2s;
+    }
+    .cat-current.selected { color: var(--tag-color); }
+
+    .cat-selector {
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: var(--tag-bg);
-      color: var(--tag-color);
-      border-radius: 20px;
-      padding: 6px 14px;
-      font-size: 0.85rem;
+      gap: 3px;
+      font-family: inherit;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 5px 11px;
+      font-size: 0.74rem;
       font-weight: 600;
-      margin-top: 12px;
-      transition: all 0.3s;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.1s;
     }
-    .category-badge.neutral { background: #f0f0f5; color: var(--muted); }
+    .cat-selector:active { transform: scale(0.94); }
+    .cat-selector::after {
+      content: '›';
+      font-size: 0.92rem;
+      font-weight: 400;
+      opacity: 0.5;
+    }
 
     .result-card {
       color: white;
-      border-radius: 18px;
-      padding: 24px 20px;
+      border-radius: 20px;
+      padding: 26px 20px;
       margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      transition: background 0.3s;
     }
     .result-card.normal-bg  { background: linear-gradient(135deg, #1c1c1e, #2c2c2e); }
     .result-card.inverse-bg { background: linear-gradient(135deg, #2e1a3c, #4a2070); }
+
+    @keyframes resultIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    #result-normal, #result-inverse { animation: resultIn 0.3s ease; }
 
     .result-card .label-white {
       font-size: 0.78rem;
@@ -209,23 +262,88 @@
       padding: 12px 0;
     }
 
-    .quick-cats {
+    /* ── MODALE DE CATÉGORIE ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 100;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .modal-sheet {
+      background: var(--card);
+      width: 100%;
+      max-width: 480px;
+      max-height: 80vh;
+      border-radius: 24px 24px 0 0;
+      padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(.32,.72,0,1);
+      box-shadow: 0 -10px 32px rgba(0,0,0,0.18);
+    }
+    .modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+    .modal-handle {
+      width: 38px;
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      margin: 8px auto 14px;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.3px; }
+    .modal-close {
+      background: #f0f0f5;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
     .quick-cat-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       background: var(--bg);
       border: 1.5px solid var(--border);
-      border-radius: 20px;
-      padding: 7px 14px;
-      font-size: 0.82rem;
+      border-radius: 14px;
+      padding: 14px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
       color: var(--text);
+      text-align: left;
+      line-height: 1.25;
+      font-family: inherit;
     }
-    .quick-cat-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .quick-cat-btn:active { transform: scale(0.97); }
     .quick-cat-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
 
     .exemption-notice {
@@ -309,15 +427,10 @@
   </button>
 </div>
 
-<!-- Saisie produit -->
-<div class="card">
-  <label>Description du produit</label>
-  <input type="text" id="produit" placeholder="ex : ampli Yamaha, TV OLED LG 55 pouces…" oninput="detecterCategorie()" />
-  <div id="badge-cat" class="category-badge neutral">🔍 Décrivez le produit pour détecter la catégorie</div>
-  <div style="margin-top:18px;">
-    <label>Catégorie manuelle (si auto incorrect)</label>
-    <div class="quick-cats" id="quick-cats"></div>
-  </div>
+<!-- Choix catégorie (discret, hors carte) -->
+<div class="cat-picker-row">
+  <span class="cat-current" id="cat-current">Aucune catégorie choisie</span>
+  <button type="button" id="badge-cat" class="cat-selector" onclick="openCatModal()">Choisir</button>
 </div>
 
 <!-- Saisie prix -->
@@ -333,7 +446,7 @@
 
 <!-- Résultat -->
 <div class="result-card normal-bg" id="result-card">
-  <div class="result-placeholder" id="placeholder">Entrez un produit et un prix pour voir le résultat 💡</div>
+  <div class="result-placeholder" id="placeholder">Choisissez une catégorie et entrez un prix pour voir le résultat 💡</div>
 
   <div id="result-normal" style="display:none;">
     <div class="label-white">Prix total en euros (TTC)</div>
@@ -399,74 +512,60 @@
 <div class="rate-info" id="rate-info">Chargement du taux de change…</div>
 <div id="exemption-zone"></div>
 
+<!-- Modale : choix de catégorie -->
+<div id="cat-modal-overlay" class="modal-overlay" onclick="closeCatModal(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h2 class="modal-title">Choisir une catégorie</h2>
+      <button type="button" class="modal-close" onclick="closeCatModal()">✕</button>
+    </div>
+    <div class="modal-grid" id="quick-cats"></div>
+  </div>
+</div>
+
 <script>
 // ─── CATÉGORIES ──────────────────────────────────────────────────────────────
 
 const CATEGORIES = [
   {
     id: 'electronique', label: '📺 Électronique / Hi-Fi', tps: true, tvq: true,
-    mots: ['tv', 'télé', 'tele', 'téléviseur', 'televiseur', 'oled', 'qled', 'ampli',
-           'amplificateur', 'enceinte', 'subwoofer', 'casque', 'écouteur', 'ecoute',
-           'hifi', 'hi-fi', 'hi fi', 'son', 'audio', 'bluetooth', 'apple', 'iphone',
-           'ipad', 'samsung', 'sony', 'lg', 'bose', 'harman', 'denon', 'yamaha', 'marantz',
-           'laptop', 'portable', 'ordinateur', 'pc', 'mac', 'macbook', 'console', 'playstation',
-           'xbox', 'nintendo', 'switch', 'appareil photo', 'camera', 'caméra', 'drone',
-           'phone', 'téléphone', 'tablette', 'tablet', 'moniteur', 'écran', 'ecran',
-           'imprimante', 'clavier', 'souris', 'videoprojecteur', 'vidéoprojecteur',
-           'homecinema', 'home cinema', 'barre de son', 'soundbar', 'turntable', 'platine',
-           'vinyle', 'streamer', 'dac', 'préampli', 'preampli', 'récepteur', 'recepteur',
-           'tuner', 'lecteur', 'blu-ray', 'bluray'],
     note: null
   },
   {
     id: 'vetement_adulte', label: '👔 Vêtements adulte', tps: true, tvq: true,
-    mots: ['chemise', 'pantalon', 'jean', 'robe', 'veste', 'manteau', 'pull', 'sweat',
-           't-shirt', 'tshirt', 'chaussure', 'basket', 'botte', 'sac', 'sac à main',
-           'ceinture', 'vêtement', 'vetement', 'habit', 'maillot', 'bikini', 'costume'],
     note: null
   },
   {
     id: 'vetement_enfant', label: '👶 Vêtements enfant (<14 ans)', tps: false, tvq: false,
-    mots: ['bébé', 'bebe', 'enfant', 'kid', 'junior', 'nourrisson', 'couche', 'poussette'],
     note: 'Les vêtements pour enfants de moins de 14 ans sont généralement exempts de TPS et TVQ.'
   },
   {
     id: 'alimentation', label: '🥦 Alimentation de base', tps: false, tvq: false,
-    mots: ['épicerie', 'epicerie', 'fruit', 'légume', 'legume', 'viande', 'poisson',
-           'pain', 'lait', 'fromage', 'beurre', 'yaourt', 'yogourt', 'riz', 'pâtes',
-           'pates', 'farine', 'sucre', 'sel', 'jus', 'eau', 'huile', 'nourriture', 'aliment'],
     note: "L'alimentation de base est exempte de TPS et TVQ au Canada."
   },
   {
     id: 'restauration', label: '🍕 Restauration / prêt-à-manger', tps: true, tvq: true,
-    mots: ['restaurant', 'pizza', 'burger', 'sushi', 'repas', 'plat', 'menu',
-           'livraison', 'uber eats', 'doordash', 'fast food', 'starbucks', 'mcdonald', 'tim hortons'],
     note: 'La restauration et les aliments prêts-à-manger sont taxables.'
   },
   {
     id: 'livre', label: '📚 Livres', tps: true, tvq: false,
-    mots: ['livre', 'roman', 'bd', 'bande dessinée', 'manga', 'magazine', 'revue',
-           'journal', 'bouquin', 'manuel', 'textbook', 'comics'],
     note: 'Les livres sont soumis à la TPS (5%) mais exemptés de TVQ au Québec.'
   },
   {
     id: 'medicament', label: '💊 Médicaments (ordonnance)', tps: false, tvq: false,
-    mots: ['médicament', 'medicament', 'ordonnance', 'prescription', 'antibiotique',
-           'pharmacie', 'insuline', 'générique', 'generique'],
     note: 'Les médicaments sur ordonnance sont exempts de toutes taxes.'
   },
   {
+    id: 'electromenager', label: '🔌 Électroménager', tps: true, tvq: true,
+    note: null
+  },
+  {
     id: 'meubles', label: '🛋️ Meubles & Déco', tps: true, tvq: true,
-    mots: ['meuble', 'canapé', 'canape', 'sofa', 'table', 'chaise', 'lit', 'matelas',
-           'armoire', 'commode', 'bibliothèque', 'bibliotheque', 'étagère', 'etagere',
-           'ikea', 'décoration', 'decoration', 'lampe', 'tapis', 'rideau'],
     note: null
   },
   {
     id: 'sport', label: '🏋️ Sport & Loisirs', tps: true, tvq: true,
-    mots: ['vélo', 'velo', 'ski', 'raquette', 'tennis', 'golf', 'fitness', 'musculation',
-           'kayak', 'surf', 'snowboard', 'équipement', 'equipement', 'sport', 'gym',
-           'hockey', 'patin'],
     note: null
   },
 ];
@@ -523,46 +622,38 @@ function resetResultat() {
   document.getElementById('result-inverse').style.display = 'none';
 }
 
-// ─── DÉTECTION CATÉGORIE ─────────────────────────────────────────────────────
+// ─── SÉLECTION CATÉGORIE ─────────────────────────────────────────────────────
 
-function normaliser(str) {
-  return str.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-}
-
-function detecterCategorie() {
-  const desc = normaliser(document.getElementById('produit').value);
-  let best = null, bestScore = 0;
-  for (const cat of CATEGORIES) {
-    let score = 0;
-    for (const mot of cat.mots) {
-      if (desc.includes(normaliser(mot))) score += mot.split(' ').length;
-    }
-    if (score > bestScore) { bestScore = score; best = cat; }
-  }
-  if (best && bestScore > 0) {
-    setCategorieActive(best.id, false);
-  } else {
-    document.getElementById('badge-cat').textContent = '🔍 Catégorie non détectée — choisissez manuellement';
-    document.getElementById('badge-cat').className = 'category-badge neutral';
-    categorieActive = null;
-    renderExemption(null);
-    calculer();
-  }
-}
-
-function setCategorieActive(id, manuel) {
+function setCategorieActive(id) {
   categorieActive = CATEGORIES.find(c => c.id === id) || null;
+  const current = document.getElementById('cat-current');
   const badge = document.getElementById('badge-cat');
   if (categorieActive) {
-    badge.textContent = (manuel ? '✋ ' : '✅ Auto — ') + categorieActive.label;
-    badge.className = 'category-badge';
+    current.textContent = categorieActive.label;
+    current.classList.add('selected');
+    badge.textContent = 'Modifier';
   }
   document.querySelectorAll('.quick-cat-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.id === id);
   });
   renderExemption(categorieActive);
   calculer();
+  closeCatModal();
 }
+
+// ─── MODALE CATÉGORIE ────────────────────────────────────────────────────────
+
+function openCatModal() {
+  document.getElementById('cat-modal-overlay').classList.add('open');
+}
+
+function closeCatModal(e) {
+  document.getElementById('cat-modal-overlay').classList.remove('open');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeCatModal();
+});
 
 function renderExemption(cat) {
   document.getElementById('exemption-zone').innerHTML =
@@ -576,7 +667,7 @@ function renderQuickCats() {
     btn.className = 'quick-cat-btn';
     btn.dataset.id = cat.id;
     btn.textContent = cat.label;
-    btn.onclick = () => setCategorieActive(cat.id, true);
+    btn.onclick = () => setCategorieActive(cat.id);
     container.appendChild(btn);
   });
 }
@@ -691,13 +782,28 @@ async function chargerTaux() {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      // Vérifie s'il existe une nouvelle version à chaque ouverture / retour au premier plan
+      reg.update();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update();
+      });
+    }).catch(() => {});
+  });
+
+  // Dès qu'une nouvelle version prend la main, on recharge automatiquement
+  let swRefreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swRefreshing) return;
+    swRefreshing = true;
+    window.location.reload();
   });
 }
 
 // ─── INIT ────────────────────────────────────────────────────────────────────
 
 renderQuickCats();
+setCategorieActive('electronique');
 chargerTaux();
 afficherBanniereInstall();
 </script>

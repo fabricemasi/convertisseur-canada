@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prix-canada-v1';
+const CACHE_NAME = 'prix-canada-v2';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -14,7 +14,7 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 
-// Activation : suppression des anciens caches
+// Activation : suppression des anciens caches + prise de contrôle immédiate
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
@@ -24,26 +24,15 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Fetch : cache-first pour les assets, network-first pour le taux de change
+// Fetch : réseau en priorité pour tout (l'app reste à jour), cache en secours si hors ligne
 self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-
-  // Taux de change : réseau en priorité, fallback cache
-  if (url.hostname === 'api.frankfurter.app') {
-    e.respondWith(
-      fetch(e.request)
-        .then(resp => {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
-          return resp;
-        })
-        .catch(() => caches.match(e.request))
-    );
-    return;
-  }
-
-  // Assets locaux : cache en priorité
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request))
+    fetch(e.request)
+      .then(resp => {
+        const clone = resp.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
+        return resp;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
