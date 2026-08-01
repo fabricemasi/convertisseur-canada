@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Prix Canada ↔ France</title>
+
+  <!-- PWA / iOS -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0071e3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PrixCA↔FR" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --accent: #0071e3;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #e0e0e5;
+      --tag-bg: #e8f4fd;
+      --tag-color: #0071e3;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      /* safe area pour l'encoche iPhone */
+      padding: env(safe-area-inset-top, 24px) 16px env(safe-area-inset-bottom, 60px);
+      padding-top: max(env(safe-area-inset-top), 24px);
+      padding-bottom: max(env(safe-area-inset-bottom), 60px);
+    }
+
+    body.inverse-mode {
+      --accent: #af52de;
+      --tag-bg: #f5e8fd;
+      --tag-color: #af52de;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 6px;
+    }
+    .flag { font-size: 1.4rem; }
+
+    /* ── TOGGLE MODE ── */
+    .mode-toggle {
+      display: flex;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      gap: 4px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 11px 8px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.2s;
+      line-height: 1.3;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 22px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--bg);
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+
+    .price-input-wrap { position: relative; }
+    .price-input-wrap .currency-sym {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 600;
+      pointer-events: none;
+    }
+    .price-input-wrap input { padding-left: 38px; }
+
+    .category-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--tag-bg);
+      color: var(--tag-color);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-top: 12px;
+      transition: all 0.3s;
+    }
+    .category-badge.neutral { background: #f0f0f5; color: var(--muted); }
+
+    .result-card {
+      color: white;
+      border-radius: 18px;
+      padding: 24px 20px;
+      margin-bottom: 16px;
+    }
+    .result-card.normal-bg  { background: linear-gradient(135deg, #1c1c1e, #2c2c2e); }
+    .result-card.inverse-bg { background: linear-gradient(135deg, #2e1a3c, #4a2070); }
+
+    .result-card .label-white {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 6px;
+    }
+    .result-card .big-price {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .result-card .currency-tag {
+      font-size: 1rem;
+      font-weight: 400;
+      color: rgba(255,255,255,0.6);
+      margin-left: 4px;
+    }
+
+    .breakdown {
+      margin-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .breakdown-row .bl { color: rgba(255,255,255,0.6); }
+    .breakdown-row .br { font-weight: 600; color: white; }
+    .breakdown-row.total {
+      border-top: 1px solid rgba(255,255,255,0.2);
+      padding-top: 10px;
+      margin-top: 2px;
+    }
+    .breakdown-row.total .bl { color: rgba(255,255,255,0.85); font-weight: 600; }
+    .breakdown-row.total .br { color: #34c759; }
+
+    .result-placeholder {
+      text-align: center;
+      color: rgba(255,255,255,0.35);
+      font-size: 0.95rem;
+      padding: 12px 0;
+    }
+
+    .quick-cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .quick-cat-btn {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text);
+    }
+    .quick-cat-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .quick-cat-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+    .exemption-notice {
+      background: #fff9e6;
+      border: 1px solid #ffe066;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #7a6000;
+      margin-top: 10px;
+    }
+
+    .rate-info {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .second-result {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .second-result .big-price { font-size: 1.9rem; color: rgba(255,255,255,0.85); }
+
+    .hint-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* Bannière install iOS */
+    #install-banner {
+      display: none;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      font-size: 0.85rem;
+      color: var(--text);
+      text-align: center;
+      line-height: 1.5;
+    }
+    #install-banner .close-btn {
+      float: right;
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--muted);
+      margin-top: -2px;
+    }
+
+    @media (min-width: 600px) {
+      body { max-width: 480px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 id="header-title"><span class="flag">🇨🇦</span> → <span class="flag">🇫🇷</span> Prix réel en euros</h1>
+  <p>Taxes Québec incluses · Taux de change du jour</p>
+</header>
+
+<!-- Bannière installation iOS -->
+<div id="install-banner">
+  <button class="close-btn" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+  📲 <strong>Installer l'app :</strong> appuie sur <strong>⬆️ Partager</strong> puis <strong>« Sur l'écran d'accueil »</strong>
+</div>
+
+<!-- Toggle mode -->
+<div class="mode-toggle">
+  <button class="mode-btn active" id="btn-normal" onclick="setMode('normal')">
+    🇨🇦 → 🇫🇷<br>Prix CAD → Euros TTC
+  </button>
+  <button class="mode-btn" id="btn-inverse" onclick="setMode('inverse')">
+    🇫🇷 → 🇨🇦<br>Euros TTC → Prix CAD
+  </button>
+</div>
+
+<!-- Saisie produit -->
+<div class="card">
+  <label>Description du produit</label>
+  <input type="text" id="produit" placeholder="ex : ampli Yamaha, TV OLED LG 55 pouces…" oninput="detecterCategorie()" />
+  <div id="badge-cat" class="category-badge neutral">🔍 Décrivez le produit pour détecter la catégorie</div>
+  <div style="margin-top:18px;">
+    <label>Catégorie manuelle (si auto incorrect)</label>
+    <div class="quick-cats" id="quick-cats"></div>
+  </div>
+</div>
+
+<!-- Saisie prix -->
+<div class="card">
+  <label id="prix-label">Prix affiché en magasin ($ CAD, avant taxes)</label>
+  <div class="price-input-wrap">
+    <span class="currency-sym" id="currency-sym">$</span>
+    <input type="number" id="prix" placeholder="0.00" min="0" step="0.01"
+           inputmode="decimal" oninput="calculer()" />
+  </div>
+  <p class="hint-note" id="prix-hint">⚠️ Au Québec, les prix affichés sont toujours <strong>hors taxes</strong>.</p>
+</div>
+
+<!-- Résultat -->
+<div class="result-card normal-bg" id="result-card">
+  <div class="result-placeholder" id="placeholder">Entrez un produit et un prix pour voir le résultat 💡</div>
+
+  <div id="result-normal" style="display:none;">
+    <div class="label-white">Prix total en euros (TTC)</div>
+    <div class="big-price" id="prix-eur">—<span class="currency-tag">€</span></div>
+    <div class="breakdown">
+      <div class="breakdown-row">
+        <span class="bl">Prix HT (CAD)</span>
+        <span class="br" id="b-ht">—</span>
+      </div>
+      <div class="breakdown-row" id="row-tps">
+        <span class="bl">TPS (5%)</span>
+        <span class="br" id="b-tps">—</span>
+      </div>
+      <div class="breakdown-row" id="row-tvq">
+        <span class="bl">TVQ (9.975%)</span>
+        <span class="br" id="b-tvq">—</span>
+      </div>
+      <div class="breakdown-row total">
+        <span class="bl">Total TTC (CAD)</span>
+        <span class="br" id="b-ttc">—</span>
+      </div>
+      <div class="breakdown-row total">
+        <span class="bl">≈ Équivalent EUR</span>
+        <span class="br" style="font-size:1.1rem;" id="b-eur">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-inverse" style="display:none;">
+    <div class="label-white">Prix TTC au Québec (CAD)</div>
+    <div class="big-price" id="inv-cad-ttc">—<span class="currency-tag">$</span></div>
+    <div class="breakdown">
+      <div class="breakdown-row">
+        <span class="bl">Prix saisi (€ TTC France)</span>
+        <span class="br" id="inv-eur">—</span>
+      </div>
+      <div class="breakdown-row total">
+        <span class="bl">≈ Équivalent CAD TTC</span>
+        <span class="br" id="inv-b-ttc">—</span>
+      </div>
+    </div>
+    <div class="second-result">
+      <div class="label-white">Prix hors taxes (CAD HT)</div>
+      <div class="big-price" id="inv-cad-ht">—<span class="currency-tag" style="font-size:0.9rem;">$</span></div>
+      <div class="breakdown">
+        <div class="breakdown-row" id="inv-row-tps">
+          <span class="bl">dont TPS (5%)</span>
+          <span class="br" id="inv-b-tps">—</span>
+        </div>
+        <div class="breakdown-row" id="inv-row-tvq">
+          <span class="bl">dont TVQ (9.975%)</span>
+          <span class="br" id="inv-b-tvq">—</span>
+        </div>
+        <div class="breakdown-row total">
+          <span class="bl">Total taxes</span>
+          <span class="br" id="inv-b-taxes">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="rate-info" id="rate-info">Chargement du taux de change…</div>
+<div id="exemption-zone"></div>
+
+<script>
+// ─── CATÉGORIES ──────────────────────────────────────────────────────────────
+
+const CATEGORIES = [
+  {
+    id: 'electronique', label: '📺 Électronique / Hi-Fi', tps: true, tvq: true,
+    mots: ['tv', 'télé', 'tele', 'téléviseur', 'televiseur', 'oled', 'qled', 'ampli',
+           'amplificateur', 'enceinte', 'subwoofer', 'casque', 'écouteur', 'ecoute',
+           'hifi', 'hi-fi', 'hi fi', 'son', 'audio', 'bluetooth', 'apple', 'iphone',
+           'ipad', 'samsung', 'sony', 'lg', 'bose', 'harman', 'denon', 'yamaha', 'marantz',
+           'laptop', 'portable', 'ordinateur', 'pc', 'mac', 'macbook', 'console', 'playstation',
+           'xbox', 'nintendo', 'switch', 'appareil photo', 'camera', 'caméra', 'drone',
+           'phone', 'téléphone', 'tablette', 'tablet', 'moniteur', 'écran', 'ecran',
+           'imprimante', 'clavier', 'souris', 'videoprojecteur', 'vidéoprojecteur',
+           'homecinema', 'home cinema', 'barre de son', 'soundbar', 'turntable', 'platine',
+           'vinyle', 'streamer', 'dac', 'préampli', 'preampli', 'récepteur', 'recepteur',
+           'tuner', 'lecteur', 'blu-ray', 'bluray'],
+    note: null
+  },
+  {
+    id: 'vetement_adulte', label: '👔 Vêtements adulte', tps: true, tvq: true,
+    mots: ['chemise', 'pantalon', 'jean', 'robe', 'veste', 'manteau', 'pull', 'sweat',
+           't-shirt', 'tshirt', 'chaussure', 'basket', 'botte', 'sac', 'sac à main',
+           'ceinture', 'vêtement', 'vetement', 'habit', 'maillot', 'bikini', 'costume'],
+    note: null
+  },
+  {
+    id: 'vetement_enfant', label: '👶 Vêtements enfant (<14 ans)', tps: false, tvq: false,
+    mots: ['bébé', 'bebe', 'enfant', 'kid', 'junior', 'nourrisson', 'couche', 'poussette'],
+    note: 'Les vêtements pour enfants de moins de 14 ans sont généralement exempts de TPS et TVQ.'
+  },
+  {
+    id: 'alimentation', label: '🥦 Alimentation de base', tps: false, tvq: false,
+    mots: ['épicerie', 'epicerie', 'fruit', 'légume', 'legume', 'viande', 'poisson',
+           'pain', 'lait', 'fromage', 'beurre', 'yaourt', 'yogourt', 'riz', 'pâtes',
+           'pates', 'farine', 'sucre', 'sel', 'jus', 'eau', 'huile', 'nourriture', 'aliment'],
+    note: "L'alimentation de base est exempte de TPS et TVQ au Canada."
+  },
+  {
+    id: 'restauration', label: '🍕 Restauration / prêt-à-manger', tps: true, tvq: true,
+    mots: ['restaurant', 'pizza', 'burger', 'sushi', 'repas', 'plat', 'menu',
+           'livraison', 'uber eats', 'doordash', 'fast food', 'starbucks', 'mcdonald', 'tim hortons'],
+    note: 'La restauration et les aliments prêts-à-manger sont taxables.'
+  },
+  {
+    id: 'livre', label: '📚 Livres', tps: true, tvq: false,
+    mots: ['livre', 'roman', 'bd', 'bande dessinée', 'manga', 'magazine', 'revue',
+           'journal', 'bouquin', 'manuel', 'textbook', 'comics'],
+    note: 'Les livres sont soumis à la TPS (5%) mais exemptés de TVQ au Québec.'
+  },
+  {
+    id: 'medicament', label: '💊 Médicaments (ordonnance)', tps: false, tvq: false,
+    mots: ['médicament', 'medicament', 'ordonnance', 'prescription', 'antibiotique',
+           'pharmacie', 'insuline', 'générique', 'generique'],
+    note: 'Les médicaments sur ordonnance sont exempts de toutes taxes.'
+  },
+  {
+    id: 'meubles', label: '🛋️ Meubles & Déco', tps: true, tvq: true,
+    mots: ['meuble', 'canapé', 'canape', 'sofa', 'table', 'chaise', 'lit', 'matelas',
+           'armoire', 'commode', 'bibliothèque', 'bibliotheque', 'étagère', 'etagere',
+           'ikea', 'décoration', 'decoration', 'lampe', 'tapis', 'rideau'],
+    note: null
+  },
+  {
+    id: 'sport', label: '🏋️ Sport & Loisirs', tps: true, tvq: true,
+    mots: ['vélo', 'velo', 'ski', 'raquette', 'tennis', 'golf', 'fitness', 'musculation',
+           'kayak', 'surf', 'snowboard', 'équipement', 'equipement', 'sport', 'gym',
+           'hockey', 'patin'],
+    note: null
+  },
+];
+
+let categorieActive = null;
+let tauxEUR = null;
+let tauxDate = null;
+let modeActuel = 'normal';
+
+// ─── PWA : bannière install iOS ───────────────────────────────────────────────
+
+function afficherBanniereInstall() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                    || window.navigator.standalone;
+  const dejaFerme = localStorage.getItem('install-dismissed');
+  if (isIOS && !isStandalone && !dejaFerme) {
+    document.getElementById('install-banner').style.display = 'block';
+    document.querySelector('#install-banner .close-btn').addEventListener('click', () => {
+      localStorage.setItem('install-dismissed', '1');
+    });
+  }
+}
+
+// ─── MODE BASCULE ────────────────────────────────────────────────────────────
+
+function setMode(mode) {
+  modeActuel = mode;
+  document.body.classList.toggle('inverse-mode', mode === 'inverse');
+  document.getElementById('btn-normal').classList.toggle('active', mode === 'normal');
+  document.getElementById('btn-inverse').classList.toggle('active', mode === 'inverse');
+
+  if (mode === 'normal') {
+    document.getElementById('header-title').innerHTML = '<span class="flag">🇨🇦</span> → <span class="flag">🇫🇷</span> Prix réel en euros';
+    document.getElementById('prix-label').textContent = 'Prix affiché en magasin ($ CAD, avant taxes)';
+    document.getElementById('currency-sym').textContent = '$';
+    document.getElementById('prix-hint').innerHTML = '⚠️ Au Québec, les prix affichés sont toujours <strong>hors taxes</strong>.';
+    document.getElementById('result-card').className = 'result-card normal-bg';
+  } else {
+    document.getElementById('header-title').innerHTML = '<span class="flag">🇫🇷</span> → <span class="flag">🇨🇦</span> Prix réel au Québec';
+    document.getElementById('prix-label').textContent = 'Prix payé en France (€ TTC, toutes taxes incluses)';
+    document.getElementById('currency-sym').textContent = '€';
+    document.getElementById('prix-hint').innerHTML = 'Entrez le prix TTC que vous avez vu ou payé en France.';
+    document.getElementById('result-card').className = 'result-card inverse-bg';
+  }
+
+  document.getElementById('prix').value = '';
+  resetResultat();
+}
+
+function resetResultat() {
+  document.getElementById('placeholder').style.display = 'block';
+  document.getElementById('result-normal').style.display = 'none';
+  document.getElementById('result-inverse').style.display = 'none';
+}
+
+// ─── DÉTECTION CATÉGORIE ─────────────────────────────────────────────────────
+
+function normaliser(str) {
+  return str.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+function detecterCategorie() {
+  const desc = normaliser(document.getElementById('produit').value);
+  let best = null, bestScore = 0;
+  for (const cat of CATEGORIES) {
+    let score = 0;
+    for (const mot of cat.mots) {
+      if (desc.includes(normaliser(mot))) score += mot.split(' ').length;
+    }
+    if (score > bestScore) { bestScore = score; best = cat; }
+  }
+  if (best && bestScore > 0) {
+    setCategorieActive(best.id, false);
+  } else {
+    document.getElementById('badge-cat').textContent = '🔍 Catégorie non détectée — choisissez manuellement';
+    document.getElementById('badge-cat').className = 'category-badge neutral';
+    categorieActive = null;
+    renderExemption(null);
+    calculer();
+  }
+}
+
+function setCategorieActive(id, manuel) {
+  categorieActive = CATEGORIES.find(c => c.id === id) || null;
+  const badge = document.getElementById('badge-cat');
+  if (categorieActive) {
+    badge.textContent = (manuel ? '✋ ' : '✅ Auto — ') + categorieActive.label;
+    badge.className = 'category-badge';
+  }
+  document.querySelectorAll('.quick-cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === id);
+  });
+  renderExemption(categorieActive);
+  calculer();
+}
+
+function renderExemption(cat) {
+  document.getElementById('exemption-zone').innerHTML =
+    (cat && cat.note) ? `<div class="exemption-notice">ℹ️ ${cat.note}</div>` : '';
+}
+
+function renderQuickCats() {
+  const container = document.getElementById('quick-cats');
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-cat-btn';
+    btn.dataset.id = cat.id;
+    btn.textContent = cat.label;
+    btn.onclick = () => setCategorieActive(cat.id, true);
+    container.appendChild(btn);
+  });
+}
+
+// ─── FORMAT ──────────────────────────────────────────────────────────────────
+
+function fmt(val, devise) {
+  return val.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + devise;
+}
+
+// ─── CALCUL ──────────────────────────────────────────────────────────────────
+
+function calculer() {
+  if (modeActuel === 'normal') calculerNormal();
+  else calculerInverse();
+}
+
+function calculerNormal() {
+  const prix = parseFloat(document.getElementById('prix').value);
+  const cat  = categorieActive;
+  if (!prix || prix <= 0 || !cat) { resetResultat(); return; }
+
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('result-normal').style.display = 'block';
+  document.getElementById('result-inverse').style.display = 'none';
+
+  const tps      = cat.tps ? prix * 0.05 : 0;
+  const base_tvq = cat.tps ? prix * 1.05 : prix;
+  const tvq      = cat.tvq ? base_tvq * 0.09975 : 0;
+  const ttc      = prix + tps + tvq;
+  const eur      = tauxEUR ? ttc * tauxEUR : null;
+
+  document.getElementById('b-ht').textContent = fmt(prix, '$');
+  document.getElementById('row-tps').style.display = cat.tps ? 'flex' : 'none';
+  if (cat.tps) document.getElementById('b-tps').textContent = `+ ${fmt(tps, '$')}`;
+  document.getElementById('row-tvq').style.display = cat.tvq ? 'flex' : 'none';
+  if (cat.tvq) document.getElementById('b-tvq').textContent = `+ ${fmt(tvq, '$')}`;
+  document.getElementById('b-ttc').textContent = fmt(ttc, '$');
+
+  if (eur !== null) {
+    document.getElementById('prix-eur').innerHTML =
+      `${eur.toLocaleString('fr-FR', {minimumFractionDigits:2,maximumFractionDigits:2})}<span class="currency-tag">€</span>`;
+    document.getElementById('b-eur').textContent = fmt(eur, '€');
+  } else {
+    document.getElementById('prix-eur').innerHTML = `${fmt(ttc,'$')}<span class="currency-tag" style="font-size:0.7rem"> (taux indisponible)</span>`;
+    document.getElementById('b-eur').textContent = 'Taux indisponible';
+  }
+}
+
+function calculerInverse() {
+  const eur = parseFloat(document.getElementById('prix').value);
+  const cat = categorieActive;
+  if (!eur || eur <= 0 || !cat) { resetResultat(); return; }
+
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('result-normal').style.display = 'none';
+  document.getElementById('result-inverse').style.display = 'block';
+
+  const cadTTC = tauxEUR ? eur / tauxEUR : null;
+
+  let diviseur = 1;
+  if (cat.tps && cat.tvq)  diviseur = 1.05 * 1.09975;
+  else if (cat.tps)        diviseur = 1.05;
+  else if (cat.tvq)        diviseur = 1.09975;
+
+  const cadHT       = cadTTC !== null ? cadTTC / diviseur : null;
+  const tps         = (cadHT !== null && cat.tps) ? cadHT * 0.05 : 0;
+  const baseTVQ     = (cadHT !== null && cat.tps) ? cadHT * 1.05 : cadHT || 0;
+  const tvq         = (cadHT !== null && cat.tvq) ? baseTVQ * 0.09975 : 0;
+  const totalTaxes  = tps + tvq;
+
+  document.getElementById('inv-eur').textContent = fmt(eur, '€');
+
+  if (cadTTC !== null) {
+    document.getElementById('inv-cad-ttc').innerHTML =
+      `${cadTTC.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})}<span class="currency-tag">$</span>`;
+    document.getElementById('inv-b-ttc').textContent = fmt(cadTTC, '$');
+  }
+
+  if (cadHT !== null) {
+    document.getElementById('inv-cad-ht').innerHTML =
+      `${cadHT.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})}<span class="currency-tag" style="font-size:0.9rem;">$</span>`;
+  }
+
+  document.getElementById('inv-row-tps').style.display = cat.tps ? 'flex' : 'none';
+  if (cat.tps && cadHT !== null) document.getElementById('inv-b-tps').textContent = fmt(tps, '$');
+  document.getElementById('inv-row-tvq').style.display = cat.tvq ? 'flex' : 'none';
+  if (cat.tvq && cadHT !== null) document.getElementById('inv-b-tvq').textContent = fmt(tvq, '$');
+  document.getElementById('inv-b-taxes').textContent = cadHT !== null ? fmt(totalTaxes, '$') : '—';
+}
+
+// ─── TAUX DE CHANGE ──────────────────────────────────────────────────────────
+
+async function chargerTaux() {
+  try {
+    const resp = await fetch('https://api.frankfurter.app/latest?from=CAD&to=EUR');
+    const data = await resp.json();
+    tauxEUR  = data.rates.EUR;
+    tauxDate = data.date;
+    document.getElementById('rate-info').innerHTML =
+      `Taux : 1 $ CAD = ${tauxEUR.toFixed(4)} € · Mis à jour le ${tauxDate}`;
+    calculer();
+  } catch(e) {
+    tauxEUR = 0.674;
+    document.getElementById('rate-info').innerHTML =
+      `⚠️ Mode hors-ligne — taux indicatif : 1 $ = ${tauxEUR} €`;
+    calculer();
+  }
+}
+
+// ─── SERVICE WORKER ──────────────────────────────────────────────────────────
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+renderQuickCats();
+chargerTaux();
+afficherBanniereInstall();
+</script>
+
+</body>
+</html>
