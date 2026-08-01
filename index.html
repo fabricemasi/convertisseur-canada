@@ -762,20 +762,47 @@ function calculerInverse() {
 // ─── TAUX DE CHANGE ──────────────────────────────────────────────────────────
 
 async function chargerTaux() {
-  try {
-    const resp = await fetch('https://api.frankfurter.app/latest?from=CAD&to=EUR');
-    const data = await resp.json();
-    tauxEUR  = data.rates.EUR;
-    tauxDate = data.date;
-    document.getElementById('rate-info').innerHTML =
-      `Taux : 1 $ CAD = ${tauxEUR.toFixed(4)} € · Mis à jour le ${tauxDate}`;
-    calculer();
-  } catch(e) {
-    tauxEUR = 0.674;
-    document.getElementById('rate-info').innerHTML =
-      `⚠️ Mode hors-ligne — taux indicatif : 1 $ = ${tauxEUR} €`;
-    calculer();
+  const opt = { cache: 'no-store' }; // toujours demander au réseau, jamais de cache périmé
+  const apis = [
+    async () => {
+      const r = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/cad.json', opt);
+      const d = await r.json();
+      if (!d.cad || !d.cad.eur) throw new Error('inattendu');
+      return { taux: d.cad.eur, date: d.date };
+    },
+    async () => {
+      const r = await fetch('https://open.er-api.com/v6/latest/CAD', opt);
+      const d = await r.json();
+      if (!d.rates || !d.rates.EUR) throw new Error('inattendu');
+      return { taux: d.rates.EUR, date: (d.time_last_update_utc || '').slice(0, 10) };
+    },
+    async () => {
+      const r = await fetch('https://api.frankfurter.app/latest?from=CAD&to=EUR', opt);
+      const d = await r.json();
+      if (!d.rates || !d.rates.EUR) throw new Error('inattendu');
+      return { taux: d.rates.EUR, date: d.date };
+    },
+  ];
+
+  for (const api of apis) {
+    try {
+      const { taux, date } = await api();
+      if (taux > 0) {
+        tauxEUR  = taux;
+        tauxDate = date;
+        document.getElementById('rate-info').innerHTML =
+          `<span style="color:#34c759;font-weight:600;">✅ En ligne</span> — 1 $ CAD = ${tauxEUR.toFixed(4)} € · ${tauxDate}`;
+        calculer();
+        return;
+      }
+    } catch (_) { /* essai suivant */ }
   }
+
+  // Toutes les APIs ont échoué
+  tauxEUR = 0.674;
+  document.getElementById('rate-info').innerHTML =
+    `⚠️ Hors-ligne — taux indicatif : 1 $ = ${tauxEUR} €`;
+  calculer();
 }
 
 // ─── SERVICE WORKER ──────────────────────────────────────────────────────────

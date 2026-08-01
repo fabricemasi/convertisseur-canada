@@ -1,12 +1,13 @@
-const CACHE_NAME = 'prix-canada-v2';
+const CACHE_NAME = 'prix-canada-v3'; // v3 — vide tous les anciens caches
+
 const ASSETS = [
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './apple-touch-icon.png',
 ];
 
-// Installation : mise en cache des fichiers statiques
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
@@ -14,7 +15,6 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 
-// Activation : suppression des anciens caches + prise de contrôle immédiate
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
@@ -24,15 +24,17 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Fetch : réseau en priorité pour tout (l'app reste à jour), cache en secours si hors ligne
+// Seuls les assets locaux sont mis en cache.
+// Les APIs externes (taux de change) passent directement au réseau.
 self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+
+  // Requêtes externes → réseau direct, pas de cache
+  if (url.origin !== self.location.origin) return;
+
+  // Assets locaux → cache en priorité, réseau en fallback
   e.respondWith(
-    fetch(e.request)
-      .then(resp => {
-        const clone = resp.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
-        return resp;
-      })
-      .catch(() => caches.match(e.request))
+    caches.match(e.request)
+      .then(cached => cached || fetch(e.request))
   );
 });
